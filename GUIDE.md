@@ -1,10 +1,10 @@
-# NosBasar Compact 1.6 EN
+# NosBasar Compact 1.7 EN
 
-Extract the complete ZIP before running NosBasar-1.6-EN.exe. Keep _internal beside the executable. Your previous local journal is shared with version 1.4. Use only one version at a time for live receipt tracking.
+Extract the complete ZIP before running NosBasar-1.7-EN.exe. Keep _internal beside the executable. Your previous local journal is shared with version 1.4. Use only one version at a time for live receipt tracking.
 
 ## Bazaar filters
 
-Select Weapon or Armour in the Bazaar category list. Choose a listed effect or type a name, enter minimum and/or maximum, and press Apply. Use + Effect to require multiple effects on the same listing. Select Specialist and look up Golden Specialist Card Holder to filter Perfection. Expand SP points for the four individual ranges. Zero means no perfection bonus on an identified regular specialist card. Partner cards are excluded. For large searches the first scan may take several seconds. The local filter scans up to 500 result pages. Open individual listings first if only groups are shown.
+In the Bazaar, open Nostar’s Advanced Search → Shell. Tick the desired ranks for weapon or armour effects, set optional lower and upper limits and choose Confirm. Select Specialist and look up Golden Specialist Card Holder to filter Perfection. Expand SP points for the four individual ranges. Zero means no perfection bonus on an identified regular specialist card. Partner cards are excluded. For large searches the first scan may take several seconds. The local filter scans up to 500 result pages. Open individual listings first if only groups are shown.
 
 ## Archive
 

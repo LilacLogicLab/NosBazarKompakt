@@ -89,7 +89,7 @@ class Sale(QWidget):
 class App(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('NosBasar Compact 1.6 EN')
+        self.setWindowTitle('NosBasar Compact 1.7 EN')
         self.resize(1160,780)
         self.setStyleSheet("""QWidget{background:#101b2a;color:#cee0ef;font:11pt 'Segoe UI'}
         QPushButton{border:none;background:#1e334b;border-radius:7px;padding:8px 12px}

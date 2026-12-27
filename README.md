@@ -1,24 +1,24 @@
 # NosBazarKompakt
 
-[![Download NosBazarKompakt for Windows](https://img.shields.io/badge/Download_for_Windows-v1.6.0_%C2%B7_ZIP-8957e5?style=for-the-badge)](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/v1.6.0/NosBazarKompakt-1.6-EN.zip?download=1)
+[![Download NosBazarKompakt for Windows](https://img.shields.io/badge/Download_for_Windows-v1.7.0_%C2%B7_ZIP-8957e5?style=for-the-badge)](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/v1.7.0/NosBazarKompakt-1.7-EN.zip?download=1)
 
-**[Download the Windows app](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/v1.6.0/NosBazarKompakt-1.6-EN.zip?download=1)** · [Release notes](https://github.com/LilacLogicLab/NosBazarKompakt/releases/tag/v1.6.0) · [Python entry point](kompakt.py)
+**[Download the Windows app](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/v1.7.0/NosBazarKompakt-1.7-EN.zip?download=1)** · [Release notes](https://github.com/LilacLogicLab/NosBazarKompakt/releases/tag/v1.7.0) · [Python entry point](kompakt.py)
 
 Search the NosTale Bazaar in multiple languages, inspect linked items in Speaker messages and track prices and purchases on your PC. The interface is in English.
 
 ## Run on Windows
 
-1. Download **NosBazarKompakt-1.6-EN.zip** above. GitHub’s green Code menu downloads the source files.
-2. Extract the entire ZIP. Keep the **_internal** folder next to **NosBasar-1.6-EN.exe**.
-3. Run **NosBasar-1.6-EN.exe**. Bazaar and Speaker require internet access and depend on Nostar.
+1. Download **NosBazarKompakt-1.7-EN.zip** above. GitHub’s green Code menu downloads the source files.
+2. Extract the entire ZIP. Keep the **_internal** folder next to **NosBasar-1.7-EN.exe**.
+3. Run **NosBasar-1.7-EN.exe**. Bazaar and Speaker require internet access and depend on Nostar.
 
 ## Find the right equipment
 
-Select **Weapon** or **Armour** in the Bazaar, search for your item and choose an effect. Enter a minimum, a maximum or both. **+ Effect** requires another effect on the same listing. Select **Apply** to filter the loaded results.
+In the Bazaar, open Nostar’s Advanced Search → Shell. Tick the desired ranks for weapon or armour effects, set optional lower and upper limits and choose Confirm.
 
 For specialist cards, select **Specialist** and search for **Golden Specialist Card Holder**. Set a **Perfection** range, then expand **SP points** to filter attack, defence, element and HP/MP separately. Partner cards are excluded.
 
-![Weapon effect filter in the Bazaar with seller names hidden](filters.png)
+![Nostar shell options in the Bazaar](filters.png)
 
 ## Search Speaker and Bazaar together
 
@@ -58,7 +58,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe kompakt.py
 ```
 
-To build the Windows distribution, run `.\.venv\Scripts\python.exe -m PyInstaller NosBasar-1.6-EN.spec`. The output is in `dist\NosBasar-1.6-EN`.
+To build the Windows distribution, run `.\.venv\Scripts\python.exe -m PyInstaller NosBasar-1.7-EN.spec`. The output is in `dist\NosBasar-1.7-EN`.
 
 ## 💜 Credits
 
