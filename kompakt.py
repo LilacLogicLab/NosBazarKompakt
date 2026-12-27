@@ -10,7 +10,7 @@ const speaker=location.pathname==='/en/terminal', id=speaker?'#gstar-os-window':
 const style=document.createElement('style');
 style.textContent=`
 html,body{background:#101b2a!important;overflow:auto!important;margin:0!important;padding:0!important;height:auto!important}
-body *:not(${id}):not(${id} *):not(:has(${id})):not(:is(#os-carte-fond,#os-runes-fond,.c-window-item,.c-window-skill,.c-window-buff,.c-window-objet,.c-window-item-info,.c-window-item-details,.c-window-npc)):not(:is(#os-carte-fond,#os-runes-fond,.c-window-item,.c-window-skill,.c-window-buff,.c-window-objet,.c-window-item-info,.c-window-item-details,.c-window-npc) *),iframe,dialog,[role=dialog]:not(.os-carte):not(.os-runes),.os-tabs,.os-header,.os-resize-handle,#os-live-intro,#os-cal-btn,.nb-tete,[id*="google_ads"],ins.adsbygoogle{display:none!important}
+body *:not(${id}):not(${id} *):not(:has(${id})):not(:is(#os-carte-fond,#os-runes-fond,.os-cal,.c-window-item,.c-window-skill,.c-window-buff,.c-window-objet,.c-window-item-info,.c-window-item-details,.c-window-npc)):not(:is(#os-carte-fond,#os-runes-fond,.os-cal,.c-window-item,.c-window-skill,.c-window-buff,.c-window-objet,.c-window-item-info,.c-window-item-details,.c-window-npc) *),iframe,dialog,[role=dialog]:not(.os-carte):not(.os-runes):not(.nb-av):not(.os-cal),.os-tabs,.os-header,.os-resize-handle,#os-live-intro,.nb-tete,[id*="google_ads"],ins.adsbygoogle{display:none!important}
 body *:has(${id}){display:contents!important}
 body ${id}{position:relative!important;inset:auto!important;margin:0 auto!important;width:100%!important;max-width:none!important;max-height:none!important;transform:none!important;visibility:visible!important;opacity:1!important;box-sizing:border-box!important;pointer-events:auto!important}
 html body #nosbazar-page.nb-fenetre.nb-dans-page{display:flex!important;flex-direction:column!important;height:99vh!important;min-height:92vh!important} body #gstar-os-window{display:flex!important;flex-direction:column!important;height:99dvh!important}
@@ -32,6 +32,8 @@ if(tab&&!tab.classList.contains('active'))tab.click();
 if(++n>20)clearInterval(t)},300)})
 })();
 """
+from pathlib import Path
+script+= '\n'+Path(__file__).with_name('inline.js').read_text(encoding='utf-8-sig')
 class Block(QWebEngineUrlRequestInterceptor):
     def interceptRequest(self,info):
         host=info.requestUrl().host()
@@ -87,10 +89,10 @@ class Sale(QWidget):
 class App(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('NosBasar Compact 1.4 EN')
+        self.setWindowTitle('NosBasar Compact 1.6 EN')
         self.resize(1160,780)
         self.setStyleSheet("""QWidget{background:#101b2a;color:#cee0ef;font:11pt 'Segoe UI'}
-        QPushButton{border:none;background:#1e334b;border-radius:7px;padding:8px 24px}
+        QPushButton{border:none;background:#1e334b;border-radius:7px;padding:8px 12px}
         QPushButton:hover{background:#34516b} QPushButton:checked{background:#65dec9;color:#102334;font-weight:bold}""")
         v=QVBoxLayout(self);h=QHBoxLayout();v.addLayout(h)
         h.addWidget(QLabel('<b style="color:#65dec9;font-size:16pt">NosBasar</b>   '))
@@ -112,11 +114,17 @@ class App(QWidget):
         self.tracker=Tracker(self.stack.widget(0));self.stack.addWidget(self.tracker)
         t=QPushButton('Market && Purchases');t.setCheckable(True);self.buttons.append(t);h.addWidget(t)
         t.clicked.connect(lambda:self.showtab(2))
+        from finder import Finder
+        self.finder=Finder(self);self.stack.addWidget(self.finder)
+        f=QPushButton('Archive');f.setCheckable(True);self.buttons.append(f);h.addWidget(f)
+        f.clicked.connect(lambda:self.showtab(3))
         self.sale=Sale();v.insertWidget(1,self.sale);self.sale.hide()
         self.toggle=QPushButton('Prepare sale');self.toggle.setCheckable(True)
         self.toggle.toggled.connect(self.sale.setVisible);h.addWidget(self.toggle)
         h.addStretch();self.info=QLabel();h.addWidget(self.info)
-        b=QPushButton('Refresh');b.clicked.connect(lambda:self.tracker.refresh() if self.stack.currentIndex()==2 else self.stack.currentWidget().reload());h.addWidget(b)
+        b=QPushButton('Refresh');b.clicked.connect(lambda:self.finder.browse() if self.stack.currentIndex()==3 else self.tracker.refresh() if self.stack.currentIndex()==2 else self.stack.currentWidget().reload());h.addWidget(b)
+        from watch import Watch
+        self.watch=Watch(self);self.tracker.watch=self.watch;v.addWidget(self.watch)
         self.showtab(0)
     def loaded(self,p,ok):
         if self.stack.currentWidget().page()==p:
@@ -124,6 +132,8 @@ class App(QWidget):
     def showtab(self,j):
         for i,b in enumerate(self.buttons):b.setChecked(i==j)
         self.stack.setCurrentIndex(j);w=self.stack.currentWidget()
+        if j==3:
+            self.info.setText('Speaker + Bazaar');self.finder.browse();return
         if j==2:
             self.info.setText('Local');w.refresh();return
         if w.url().isEmpty():

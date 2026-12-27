@@ -107,6 +107,8 @@ class Tracker(QWidget):
     def add(self,buy):
         try:
             with db:record(self.s(),self.item.text(),self.day.date().toString('yyyy-MM-dd'),self.price.text(),str(self.qty.value()) if buy else None)
+            if not buy and self.day.date()==QDate.currentDate() and hasattr(self,'watch') and self.watch.enabled.isChecked():
+                self.watch.evaluate(self.s(),self.item.text().strip().casefold(),num(self.price.text()))
             self.refresh();self.tabs.setCurrentIndex(int(buy));self.price.clear()
             self.note.setText('Purchase saved.' if buy else 'Daily price saved. Another entry for this day replaces it.')
         except ValueError as e:self.note.setText(str(e))
@@ -118,19 +120,23 @@ class Tracker(QWidget):
     def capture(self):
         self.reader.live.setChecked(False)
         self.web.page().runJavaScript("""JSON.stringify((()=>{const root=document.querySelector('#nosbazar-page');if(!root)return [];
-        return [root.querySelector('.nb-onglet.is-actif')?.innerText,...[...root.querySelectorAll('.nb-ligne')].filter(e=>e.offsetWidth).map(e=>['nom','p','per'].map(k=>e.querySelector('.nb-l-'+k)?.innerText.trim()||''))]})())""",lambda raw:self.take(__import__("json").loads(raw or "[]")))
+        return [root.querySelector('.nb-onglet.is-actif')?.innerText,...[...root.querySelectorAll('.nb-ligne')].filter(e=>e.offsetWidth).map(e=>[(e.querySelector('.nb-l-nom-t')||e.querySelector('.nb-l-nom'))?.innerText.split('\\n')[0]||'',e.querySelector('.nb-l-p')?.innerText||'',e.querySelector('.nb-l-per')?.title||''])]})())""",lambda raw:self.take(__import__("json").loads(raw or "[]")))
     def take(self,result):
         if not result or result[0] not in servers:
             self.note.setText('Select one server in the Bazaar and wait for listings to load.');return
         s=result[0];values={}
         for name,p,age in result[1:]:
             name=" ".join(name.split())
-            if not name or not re.fullmatch(r'(?:[0-9]|[1-5][0-9]|60)\s*(?:[Mm]in(?:utes?)?|m)\.?',age):continue
+            if not name or not re.match(r'(?i)^(?:checked )?(?:[0-9]|[1-5][0-9]|60)\s*(?:[Mm]in(?:utes?)?|m)\.?',age):continue
             try:g=num(p)
             except ValueError:continue
             values[name]=min(values.get(name,g),g)
         with db:
             for i,g in values.items():record(s,i,str(date.today()),str(g))
+        if hasattr(self,'watch') and self.watch.enabled.isChecked():
+            for i,g in values.items():
+                from watch import fresh
+                if any(n==i and fresh(age) and num(p)==g for n,p,age in result[1:] if p.replace(',','').isdigit()):self.watch.evaluate(s,i.casefold(),g)
         self.server.setCurrentText(s)
         if values:self.item.setText(next(iter(values)))
         self.tabs.setCurrentIndex(0);self.refresh()
