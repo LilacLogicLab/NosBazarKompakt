@@ -1,6 +1,6 @@
-# NosBasar Compact 1.7 EN
+# NosBasar Compact 1.8 EN
 
-Extract the complete ZIP before running NosBasar-1.7-EN.exe. Keep _internal beside the executable. Your previous local journal is shared with version 1.4. Use only one version at a time for live receipt tracking.
+Extract the complete ZIP before running NosBasar-1.8-EN.exe. Keep _internal beside the executable. Your previous local journal is shared with version 1.4. Use only one version at a time for live receipt tracking.
 
 ## Bazaar filters
 
@@ -20,3 +20,12 @@ In the Bazaar, open Nostar’s Advanced Search → Shell. Tick the desired ranks
 With 7% alerts enabled, the running app checks purchases by server and exact item name via the public Nostar website. This sends the item name and server to Nostar. Use English item names, particularly for purchases imported from German receipts. No price or quantity from the ledger is sent. Disable the checkbox to pause. One item is checked per minute at most, with at least five minutes between checks for the same item. Only individual offers with a known recent check time (up to 15 minutes) qualify. No direct Gameforge feed is used.
 
 The app compares the lowest displayed first-page unit price after the configured percentage fee with your unit cost. A zero fee means gross return. A new qualifying observation at or above 7% triggers an in-app message and a Windows notification if supported. The same purchase must drop below the threshold before another alert in the same session. Enter a price from the game with Set daily price to check today's price manually. Check names, equipment variants, liquidity, sale and listing fees before trading. Listed prices do not guarantee a sale.
+
+
+## 24h Movers
+
+Choose a server. The first check runs automatically. Add an exact English name to include another item. Check prices refreshes the list. Stop cancels the remaining checks. The list compares Nostar reference prices per unit, using a recent observation within 3 hours and the closest observation to 24 hours earlier within a 3-hour tolerance. Each needs 3 listings. Watchlist entries without a usable pair are skipped. These are asking prices and may include different variants. No trade or purchase is made.
+
+## Speaker · Advanced Search
+
+Open Advanced Search to filter the item cards in the loaded messages. Choose weapon, armour or all shells, type an effect or select one from the suggestions and set an optional minimum rank and numeric range. Use + Effect to require multiple effects on the same item. Apply hides messages with no matching linked card. Clear restores the list. Values are inclusive and exclude bonuses in parentheses. A+ includes A and S. The Archive tab is separate.

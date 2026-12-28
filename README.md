@@ -8,6 +8,12 @@
 
 Search the NosTale Bazaar in multiple languages, inspect linked items in Speaker messages and track prices and purchases on your PC. The interface is in English.
 
+## Source preview · 1.8.0-rc.1
+
+The download links above point to the last published builds. This branch adds **24h Movers** (mobile **24h**) and **Speaker → Advanced Search**. The first ranks recent reference price changes on a server-specific watchlist. The second filters linked shell options on loaded Speaker messages. See the [guide](GUIDE.md) for time windows and matching rules.
+
+Windows sources live at the repository root. See [Android](android/) and [iPhone](ios/) for the mobile projects. Run `python check_mobile.py` before tagging a build to catch differences between shared scripts.
+
 ## iPhone · Developer preview
 
 [Download the Xcode project](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/ios-v1.7.2/NosBazarKompakt-iPhone-1.7.2-Xcode.zip) for iOS 16 or newer. This unsigned preview requires a Mac with Xcode and Apple signing to run on a phone. It includes the Bazaar, shell and specialist filters, Speaker and the local purchase journal. Device testing is pending.
@@ -70,7 +76,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe kompakt.py
 ```
 
-To build the Windows distribution, run `.\.venv\Scripts\python.exe -m PyInstaller NosBasar-1.7-EN.spec`. The output is in `dist\NosBasar-1.7-EN`.
+To build the Windows distribution, run `.\.venv\Scripts\python.exe -m PyInstaller NosBasar-1.8-EN.spec`. The output is in `dist\NosBasar-1.8-EN`.
 
 ## 💜 Credits
 

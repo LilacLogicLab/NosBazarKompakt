@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+*{box-sizing:border-box}body{font:15px system-ui;color:#e8f4ff;background:#101b2a;margin:16px}h2{font-size:21px;margin:12px 0}label,small{display:block;color:#abc0d5;font-size:13px;margin:6px 0}
+input,button{width:100%;font:16px system-ui;padding:11px;border:1px solid #39536d;border-radius:9px;color:white;background:#1a3047;margin:4px 0}
+.row{display:flex;gap:10px}.row>*{min-width:0;flex:1}button{background:#65dec9;color:#102334;font-weight:bold}article{padding:12px 0;border-bottom:1px solid #334761;overflow-wrap:anywhere}b{color:#65dec9}canvas{width:100%;height:130px}#msg{color:#ffcca3}#undo{background:#253e56;color:white}
+</style>
+<h2>Purchase journal</h2>
+<form id="entry"><label>Server<input id="server" maxlength="40" required placeholder="Dragonveil"></label>
+<label>Item and upgrade<input id="item" required maxlength="100" placeholder="Item name"></label>
+<div class="row"><label>Quantity<input id="qty" type="number" min="1" max="999999" value="1" required></label><label>Gold per unit<input id="price" type="number" min="1" max="999999999999" required></label></div>
+<button>Save purchase</button></form>
+<small id="msg"></small><button id="undo" hidden>Undo last entry</button>
+<h2>Purchase prices · 90 days</h2><small id="caption"></small><canvas id="chart" width="660" height="260"></canvas>
+<h2>Recent purchases</h2><small>Tap a purchase to see its chart. +7% targets exclude fees.</small><section id="list"></section>
+<script>
+const el=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),key='purchases1';
+let data=JSON.parse(localStorage.getItem(key)||'[]');
+function draw(row){
+ let ctx=el('chart').getContext('2d'),now=Date.now(),span=90*86400000;
+ ctx.clearRect(0,0,660,260);el('chart').hidden=!row;
+ if(!row){el('caption').textContent='Your recorded prices will appear here.';return}
+ let rows=data.filter(x=>x.s.toLowerCase()===row.s.toLowerCase()&&x.i.toLowerCase()===row.i.toLowerCase()&&now-x.t<=span).reverse();
+ let p=rows.map(x=>x.p),lo=Math.min(...p),hi=Math.max(...p);
+ el('caption').textContent=row.s+' · '+row.i+(p.length?' · '+fmt(lo)+' – '+fmt(hi)+' Gold':' · No recent purchases');
+ ctx.font='23px sans-serif';ctx.fillStyle='#acc2da';ctx.fillText('90 days ago',12,250);ctx.fillText('Today',575,250);
+ ctx.strokeStyle='#334761';ctx.lineWidth=2;for(let y of [20,115,210]){ctx.beginPath();ctx.moveTo(12,y);ctx.lineTo(648,y);ctx.stroke()}
+ ctx.fillStyle=ctx.strokeStyle='#65dec9';ctx.lineWidth=4;ctx.beginPath();
+ rows.forEach(r=>{let x=648-636*(now-r.t)/span,y=lo===hi?115:210-190*(r.p-lo)/(hi-lo);ctx.lineTo(x,y);ctx.fillRect(x-5,y-5,10,10)});ctx.stroke()
+}
+function render(){
+ el('list').replaceChildren();draw(data[0]);el('server').value=data[0]?.s||'';
+ for(let r of data.slice(0,200)){let a=document.createElement('article');a.textContent=r.i+' · '+r.s;
+ let sub=document.createElement('small');sub.textContent=new Date(r.t).toLocaleDateString()+' · '+fmt(r.q)+' × '+fmt(r.p)+' Gold';
+ let b=document.createElement('b');b.textContent='+7% target  '+fmt(Math.ceil(r.p*107/100))+' Gold each';a.append(sub,b);a.onclick=()=>draw(r);el('list').append(a)}
+}
+function save(rows){try{localStorage.setItem(key,JSON.stringify(rows));data=rows;render();return true}catch(e){el('msg').textContent='Cannot save locally.';return false}}
+el('entry').onsubmit=e=>{e.preventDefault();let s=el('server').value.trim(),i=el('item').value.trim();if(!s||!i)return;
+if(save([{s,i,q:+el('qty').value,p:+el('price').value,t:Date.now()},...data])){el('undo').hidden=false;el('msg').textContent='Saved '+i;el('price').value=''}};
+el('undo').onclick=()=>{if(save(data.slice(1))){el('undo').hidden=true;el('msg').textContent='Entry removed'}};render()
+</script>

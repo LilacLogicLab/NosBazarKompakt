@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor
 script="""
 (()=>{
 const speaker=location.pathname==='/en/terminal', id=speaker?'#gstar-os-window':'#nosbazar-page';
-const style=document.createElement('style');
+const style=document.createElement('style');style.dataset.compact='1';
 style.textContent=`
 html,body{background:#101b2a!important;overflow:auto!important;margin:0!important;padding:0!important;height:auto!important}
 body *:not(${id}):not(${id} *):not(:has(${id})):not(:is(#os-carte-fond,#os-runes-fond,.os-cal,.c-window-item,.c-window-skill,.c-window-buff,.c-window-objet,.c-window-item-info,.c-window-item-details,.c-window-npc)):not(:is(#os-carte-fond,#os-runes-fond,.os-cal,.c-window-item,.c-window-skill,.c-window-buff,.c-window-objet,.c-window-item-info,.c-window-item-details,.c-window-npc) *),iframe,dialog,[role=dialog]:not(.os-carte):not(.os-runes):not(.nb-av):not(.os-cal),.os-tabs,.os-header,.os-resize-handle,#os-live-intro,.nb-tete,[id*="google_ads"],ins.adsbygoogle{display:none!important}
@@ -33,7 +33,9 @@ if(++n>20)clearInterval(t)},300)})
 })();
 """
 from pathlib import Path
+script=Path(__file__).with_name('start.js').read_text('utf8')+'\n'+script
 script+= '\n'+Path(__file__).with_name('inline.js').read_text(encoding='utf-8-sig')
+script+='\n;'+Path(__file__).with_name('speaker.js').read_text('utf8')
 class Block(QWebEngineUrlRequestInterceptor):
     def interceptRequest(self,info):
         host=info.requestUrl().host()
@@ -89,7 +91,7 @@ class Sale(QWidget):
 class App(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('NosBasar Compact 1.7 EN')
+        self.setWindowTitle('NosBasar Compact 1.8 EN')
         self.resize(1160,780)
         self.setStyleSheet("""QWidget{background:#101b2a;color:#cee0ef;font:11pt 'Segoe UI'}
         QPushButton{border:none;background:#1e334b;border-radius:7px;padding:8px 12px}
@@ -118,6 +120,13 @@ class App(QWidget):
         self.finder=Finder(self);self.stack.addWidget(self.finder)
         f=QPushButton('Archive');f.setCheckable(True);self.buttons.append(f);h.addWidget(f)
         f.clicked.connect(lambda:self.showtab(3))
+        btn=QPushButton('24h Movers');btn.setCheckable(True);self.buttons.append(btn);h.addWidget(btn)
+        btn.clicked.connect(lambda _:self.showtab(4))
+        view=QWebEngineView();self.stack.addWidget(view)
+        page=Page(view);page.path='/en/bazar';view.setPage(page)
+        page.setUrlRequestInterceptor(self.block);page.setBackgroundColor(QColor('#101b2a'))
+        js=QWebEngineScript();js.setSourceCode(script+'\n;'+Path(__file__).with_name('movers.js').read_text('utf8'));js.setInjectionPoint(QWebEngineScript.DocumentCreation);page.scripts().insert(js)
+        view.loadFinished.connect(lambda ok,p=page:self.loaded(p,ok))
         self.sale=Sale();v.insertWidget(1,self.sale);self.sale.hide()
         self.toggle=QPushButton('Prepare sale');self.toggle.setCheckable(True)
         self.toggle.toggled.connect(self.sale.setVisible);h.addWidget(self.toggle)
@@ -137,7 +146,7 @@ class App(QWidget):
         if j==2:
             self.info.setText('Local');w.refresh();return
         if w.url().isEmpty():
-            self.info.setText('Loading …');w.load(QUrl('https://www.nostar.fr'+w.page().path))
+            self.info.setText('Loading …');w.load(QUrl('https://www.nostar.fr'+w.page().path+('?serveur=Dragonveil' if j==4 else '')))
         else:self.loaded(w.page(),True)
 if __name__=='__main__':
     app=QApplication(sys.argv);window=App();window.show();app.exec()
