@@ -24,7 +24,11 @@ The app compares the lowest displayed first-page unit price after the configured
 
 ## 24h Movers
 
-Choose a server. The first check runs automatically. Add an exact English name to include another item. Check prices refreshes the list. Stop cancels the remaining checks. The list compares Nostar reference prices per unit, using a recent observation within 3 hours and the closest observation to 24 hours earlier within a 3-hour tolerance. Each needs 3 listings. Watchlist entries without a usable pair are skipped. These are asking prices and may include different variants. No trade or purchase is made.
+Select a server. The app reads every page of the unfiltered Bazaar catalog available through Nostar and checks the item IDs against the reported total. The progress count includes items ruled out because the latest price is stale, fewer than three units are listed, or the name is ambiguous. Expand Coverage & skipped items to see the breakdown.
+
+For the remaining items, the app checks one price history at a time. A large server can take over an hour. Partial ranking means the scan is still incomplete. Stop pauses the scan and Resume continues it. Refresh catalog rebuilds the list. Check first moves an exact English name to the front of the queue. Progress is stored separately per server for up to 24 hours when local storage is available.
+
+The ranking compares a reference price from the last 3 hours with the closest check 24 hours earlier, allowing a 3-hour difference. Both need at least 3 listings. Expired comparisons disappear. These are asking prices and may include different variants. No trade or purchase is made.
 
 ## Speaker · Advanced Search
 

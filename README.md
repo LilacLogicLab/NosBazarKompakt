@@ -8,9 +8,9 @@
 
 Search the NosTale Bazaar in multiple languages, inspect linked items in Speaker messages and track prices and purchases on your PC. The interface is in English.
 
-## Source preview · 1.8.0-rc.1
+## Source preview · 1.8.0-rc.2
 
-The download links above point to the last published builds. This branch adds **24h Movers** (mobile **24h**) and **Speaker → Advanced Search**. The first ranks recent reference price changes on a server-specific watchlist. The second filters linked shell options on loaded Speaker messages. See the [guide](GUIDE.md) for time windows and matching rules.
+The download links above point to the last published builds. This branch adds **24h Movers** (mobile **24h**) and **Speaker → Advanced Search**. The first ranks recent reference price changes across the selected server's entire available Nostar catalog, showing progress and skipped items. The second filters linked shell options on loaded Speaker messages. See the [guide](GUIDE.md) for time windows and matching rules.
 
 Windows sources live at the repository root. See [Android](android/) and [iPhone](ios/) for the mobile projects. Run `python check_mobile.py` before tagging a build to catch differences between shared scripts.
 

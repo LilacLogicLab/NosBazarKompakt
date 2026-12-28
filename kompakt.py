@@ -91,7 +91,7 @@ class Sale(QWidget):
 class App(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('NosBasar Compact 1.8 EN')
+        self.setWindowTitle('NosBasar Compact 1.8 RC2 EN')
         self.resize(1160,780)
         self.setStyleSheet("""QWidget{background:#101b2a;color:#cee0ef;font:11pt 'Segoe UI'}
         QPushButton{border:none;background:#1e334b;border-radius:7px;padding:8px 12px}
@@ -123,7 +123,11 @@ class App(QWidget):
         btn=QPushButton('24h Movers');btn.setCheckable(True);self.buttons.append(btn);h.addWidget(btn)
         btn.clicked.connect(lambda _:self.showtab(4))
         view=QWebEngineView();self.stack.addWidget(view)
-        page=Page(view);page.path='/en/bazar';view.setPage(page)
+        from PySide6.QtWebEngineCore import QWebEngineProfile
+        self.moverProfile=QWebEngineProfile('NosBazarMovers',QApplication.instance())
+        self.moverProfile.setHttpCacheType(QWebEngineProfile.MemoryHttpCache)
+        self.moverProfile.setPersistentCookiesPolicy(QWebEngineProfile.NoPersistentCookies)
+        page=Page(self.moverProfile,view);page.path='/en/bazar';view.setPage(page)
         page.setUrlRequestInterceptor(self.block);page.setBackgroundColor(QColor('#101b2a'))
         js=QWebEngineScript();js.setSourceCode(script+'\n;'+Path(__file__).with_name('movers.js').read_text('utf8'));js.setInjectionPoint(QWebEngineScript.DocumentCreation);page.scripts().insert(js)
         view.loadFinished.connect(lambda ok,p=page:self.loaded(p,ok))

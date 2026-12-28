@@ -22,13 +22,13 @@ function read(svg){
  if(!box.width||!line)return null;
  const pts=Array.from(line.points),arr=[];
  try{
- for(const pt of pts.slice(-36).reverse()){
+ for(const pt of pts.reverse()){
   svg.dispatchEvent(new PointerEvent('pointermove',{clientX:box.left+pt.x/svg.viewBox.baseVal.width*box.width,bubbles:true,pointerType:'mouse'}));
   const tip=document.querySelector('.nb-ref-bulle:not([hidden])');
   if(!tip)continue;
   const count=Number(([...tip.children].map(c=>c.textContent).join(' ').match(/([\d,]+) listings?\b/i)?.[1]||'').replace(/,/g,''));
   const point=parsePoint(tip.querySelector('.nb-ref-b-date')?.textContent||'',tip.querySelector('.nb-ref-b-l b')?.textContent||'',count);
-  if(point){arr.push(point);if(arr[0].time-point.time>26*hour)break}
+  if(point){arr.push(point);if(arr[0].time-point.time>27*hour)break}
  }
  }finally{svg.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}))}
  return compare(arr,Date.now())
@@ -58,12 +58,12 @@ const init=setInterval(()=>{
  #ll24 details{margin-top:12px;color:#b8cce1}#ll24 summary{cursor:pointer}
  #ll24 progress{width:100%;accent-color:#65dec9;height:8px}
  </style><main><h2>24h movers</h2>
- <div class="tools"><select aria-label="Server" id="srv"></select><select id="threshold" aria-label="Minimum change"><option value="0">All moves</option><option value="5">5% or more</option><option value="10">10% or more</option><option value="20">20% or more</option></select><button class="go">Check prices</button></div>
- <div class="tools"><input placeholder="Exact English item name" maxlength="80"><button id="add">Add item</button><button id="recent">Check recent 25</button></div>
- <div class="state" role="status"></div><progress value="0" max="1"></progress>
+ <div class="tools"><select aria-label="Server" id="srv"></select><select id="threshold" aria-label="Minimum change"><option value="0">All moves</option><option value="5">5% or more</option><option value="10">10% or more</option><option value="20">20% or more</option></select><button class="go">Check all</button></div>
+ <div class="tools"><input placeholder="Prioritize an item" maxlength="80"><button id="add">Check first</button><button id="recent">Refresh catalog</button></div>
+ <div class="muted" id="coverage"></div><div class="state" role="status"></div><progress value="0" max="1"></progress>
  <div class="pair"><article><h3>▲ Biggest gains</h3><div class="up"></div></article><article><h3>▼ Biggest drops</h3><div class="down"></div></article></div>
- <div class="muted">Nostar.fr · Reference prices per unit, not completed sales. Latest usable check within 3 hours versus 24 ± 3 hours earlier. At least 3 listings per check. Times are local. Checks the watchlist. “Check recent 25” adds up to 25 names from the latest Bazaar page. Variants may share a price.</div>
- <details><summary>Watchlist &amp; skipped items</summary><div id="skips"></div></details></main>`;
+ <div class="muted">Nostar.fr · Reference prices per unit, not completed sales. Latest usable check within 3 hours versus 24 ± 3 hours earlier. At least 3 listings per check. Times are local. Every item on all available Bazaar pages is included. Stale checks, too few units, ambiguous names and missing prices are excluded from the ranking. Results update as histories load. Variants may share a price.</div>
+ <details><summary>Coverage &amp; skipped items</summary><div id="skips"></div></details></main>`;
  const ui=s=>panel.querySelector(s),server=ui('#srv'),go=ui('.go'),state=ui('.state'),field=ui('input'),meter=ui('progress');
  const getTabs=()=>[...root.querySelectorAll('.nb-onglet')].filter(e=>!e.disabled&&/^(Dragonveil|Undercity|FrosTale)$/i.test(e.innerText.trim()));
  function syncServers(){
@@ -75,13 +75,26 @@ const init=setInterval(()=>{
  syncServers();setInterval(syncServers,2000);
  function current(){return q('.nb-onglet.is-actif')?.innerText.trim()}
  if(getTabs().some(t=>t.innerText.trim()===current()))server.value=current();
- const defaults=["Angel's Feather","Full Moon Crystal","Soul Gem","Cellon (Level 8)","Wing of Friendship","Divine Recovery Potion","Shining Blue Soul","Shining Red Soul","Shining Green Soul","Fairy Booster","Power Seed","Ancelloan’s Blessing","Huge Recovery Potion","Gold Coin","Rainbow Pearl","Gillion Stone","Seed of Power","Cella","Soulstone Blessing","Small Ruby of Completion","Small Sapphire of Completion"];
- function load(key,d){try{return JSON.parse(localStorage.getItem('ll24.'+key))||d}catch{return d}}
- function save(key,v){try{localStorage.setItem('ll24.'+key,JSON.stringify(v))}catch{}}
- let names=load('names',defaults),rows=[],seq=0,running=false,done=0;
+
+ const storage=s=>'ll24.catalog.2.'+s;
+ const title=t=>t.trim().replace(/\s+/g,' ').toLowerCase();
+ let items=[],seq=0,running=false,stamp=0,storageOK=true,loaded='',note='';
+ function save(){
+  if(!loaded||!stamp)return;
+  try{localStorage.setItem(storage(loaded),JSON.stringify({stamp,items}));storageOK=true}catch{storageOK=false}
+ }
+ function restore(){
+  items=[];stamp=0;loaded=server.value;note='';
+  try{
+   const data=JSON.parse(localStorage.getItem(storage(loaded)));
+   if(data&&Array.isArray(data.items)&&data.stamp>Date.now()-24*hour){items=data.items;stamp=data.stamp}
+  }catch{storageOK=false}
+ }
  const fmt=n=>n.toLocaleString('en-US'),time=t=>new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
  function draw(){
-  let valid=rows.filter(r=>Date.now()-r.last.time<=3*hour);
+  const valid=items.filter(r=>r.last&&Date.now()-r.last.time<=3*hour);
+  const done=items.filter(r=>r.status).length;
+  ui('#coverage').textContent=items.length?done.toLocaleString('en-US')+' / '+fmt(items.length)+' checked · '+fmt(valid.length)+' comparable · '+fmt(done-valid.length)+' skipped'+(done<items.length?' · Partial ranking':'')+(storageOK?'':' · Session only'):'Reading all Bazaar pages…';
   for(const sign of [1,-1]){
    const box=ui(sign===1?'.up':'.down');box.replaceChildren();
    const matches=valid.filter(r=>sign*r.pct>0&&Math.abs(r.pct)>=+ui('#threshold').value).sort((a,b)=>Math.abs(b.pct)-Math.abs(a.pct));
@@ -96,73 +109,157 @@ const init=setInterval(()=>{
     box.append(row)
    }
   }
-  ui('#skips').replaceChildren();
-  names.forEach((name,i)=>{
-    const line=document.createElement('div');line.className='tools';
-    const b=document.createElement('button');b.textContent='Remove';b.disabled=running;b.onclick=()=>{names.splice(i,1);rows=rows.filter(r=>r.name!==name);save('names',names);draw()};
-    const hit=valid.find(r=>r.name===name);
-    line.append(b,name+' · '+(hit?(hit.pct===0?'unchanged':'verified'):i<done?'no reliable pair':'not checked'));ui('#skips').append(line)
-  });
-  meter.max=names.length||1;meter.value=done;
-  if(!running)state.textContent=valid.length+' comparable / '+names.length+' tracked · '+done+' checked this run'
+
+  meter.max=items.length||1;meter.value=done;
+  if(!running){
+   go.textContent=items.length&&done<items.length?'Resume':'Check all';
+   state.textContent=note||(done===items.length&&done?'Scan complete · '+loaded:'Paused');
+  }
+  if(ui('details').open)coverage()
  }
- function stop(){seq++;running=false;go.textContent='Check prices';draw()}
- async function scan(recent=false){
+ function coverage(){
+  const stats=new Map();const expanded=[...ui('#skips').querySelectorAll('details[open]')].map(e=>e.dataset.key);
+  for(const item of items){
+   const key=item.last&&Date.now()-item.last.time>3*hour?'Expired':item.status||'Pending';
+   if(!stats.has(key))stats.set(key,[]);
+   stats.get(key).push(item.name)
+  }
+  const box=ui('#skips');box.replaceChildren();
+  for(const [key,names] of stats){
+   const group=document.createElement('details'),head=document.createElement('summary');
+   group.dataset.key=key;group.open=expanded.includes(key);head.textContent=key+' · '+fmt(names.length);group.append(head,document.createTextNode(names.join(' · ')));box.append(group)
+  }
+ }
+ ui('details').ontoggle=coverage;
+ function stop(message='Paused'){seq++;running=false;note=message;save();draw()}
+ async function catalog(guard){
+  const search=q('.nb-nom'),btn=q('.nb-rechercher');
+  state.textContent='Loading all items on '+loaded+'…';
+  const first=q('.nb-corps .nb-ligne');
+  q('.nb-pied .nb-debut:not(:disabled)')?.click();
+  if(search.value||!q('.nb-voir')){
+   search.value='';
+   if(first||!q('.nb-corps')?.innerText.match(/searching/i))btn.click();
+  }
+  for(let i=0;!q('.nb-corps .nb-voir');i++){
+   guard();if(i===100)throw Error('Catalog unavailable · Retry');await sleep(300)
+  }
+  guard();
+  q('.nb-pied .nb-debut:not(:disabled)')?.click();
+  const total=Number(q('.nb-page-total')?.textContent.replace(/\D/g,'')||0);
+  const expected=Number(q('.nb-pied')?.innerText.match(/([\d,]+) items? checked/i)?.[1].replace(/,/g,'')||0);
+  const map=new Map(),seen=new Set();
+  for(let n=1;;n++){
+   guard();
+   const page=q('.nb-num.is-actif')?.textContent.trim()||'1';
+   if(seen.has(page)||Number(page)!==n)throw Error('Unexpected page · Refresh catalog');
+   seen.add(page);
+   const lines=[...root.querySelectorAll('.nb-corps .nb-ligne')].filter(e=>e.querySelector('.nb-voir'));
+   if(!lines.length)throw Error('Empty page · Refresh catalog');
+   for(const line of lines){
+    const name=line.querySelector('.nb-l-nom-t')?.textContent.trim();
+    const id=line.querySelector('[skadid]')?.getAttribute('skadid');
+    if(!name||!id)throw Error('Missing item ID or name on page '+n);
+    const age=line.querySelector('.nb-l-per')?.title||'';
+    const checked=parsePoint(age,'1',3)?.time||0;
+    const quantity=Number(line.querySelector('.nb-l-q')?.textContent.replace(/[^0-9]/g,'')||0);
+    map.set(id,{id,name,checked,quantity})
+   }
+   state.textContent='Page '+n+(total?' / '+total:'')+' · '+fmt(map.size)+' items';
+   const next=q('.nb-pied .nb-suiv:not(:disabled)');
+   if(!next||n===total)break;
+   next.click();
+   for(let j=0;q('.nb-num.is-actif')?.textContent.trim()===page;j++){
+    guard();if(j===40)throw Error('Page unavailable · Refresh catalog');await sleep(100)
+   }
+   if(n%4===0)await sleep(25)
+  }
+  if((total&&seen.size!==total)||(expected&&expected!==map.size))throw Error('Incomplete catalog · '+map.size+' of '+expected+' items. Retry');
+  const all=[...map.values()],counts=new Map();
+  for(const item of all)counts.set(title(item.name),(counts.get(title(item.name))||0)+1);
+  const priority=new Set();
+  try{for(const name of JSON.parse(localStorage.getItem('ll24.names')||'[]'))priority.add(title(name))}catch{}
+  for(const item of all){
+   if(counts.get(title(item.name))>1)item.status='Ambiguous name';
+   else if(item.checked&&Date.now()-item.checked>3*hour)item.status='Stale catalog price';
+   else if(item.quantity>0&&item.quantity<3)item.status='Fewer than 3 units'
+  }
+  return all.sort((a,b)=>Number(priority.has(title(b.name)))-Number(priority.has(title(a.name)))||b.quantity-a.quantity||b.checked-a.checked)
+ }
+ async function historyFor(item,guard){
+  const name=title(item.name),input=q('.nb-nom'),button=q('.nb-rechercher');
+  if(!input||!button||button.disabled)throw Error('Search unavailable · Resume later');
+  input.value=item.name;button.click();
+  let present=false;
+  for(let i=0;i<90;i++){
+   await sleep(500);guard();
+   const body=q('.nb-corps'),msg=body?.innerText||'';
+   if(/too many requests|rate limit|slow down|try again later|temporarily unavailable/i.test(msg.slice(0,200)))throw Error('Nostar unavailable · Resume later');
+   if(!msg||/^searching/i.test(msg.trim())){
+    if(i===40)state.textContent='Waiting for Nostar · '+item.name;
+    continue
+   }
+   present=true;
+   const matches=[...body.querySelectorAll('.nb-ligne-objet')].filter(e=>title(e.querySelector('.nb-l-nom-t')?.textContent||'')===name);
+   if(matches.length>1)return 'Ambiguous name';
+   const row=matches[0];
+   let svg;
+   if(row){
+    if(!row.classList.contains('is-ouvert')){
+     if(!row.dataset.llExpand){row.dataset.llExpand='1';row.querySelector('button')?.click()}
+     continue
+    }
+    svg=row.nextElementSibling?.querySelector('.nb-ref-courbe svg')
+   }else{
+    const lines=[...body.querySelectorAll('.nb-ligne .nb-l-nom-t')];
+    if(lines.length&&lines.every(e=>title(e.textContent)===name))svg=body.querySelector(':scope > .nb-ref .nb-ref-courbe svg')
+   }
+   if(svg){
+    const result=read(svg);
+    if(!result)return 'No reliable 24h pair';
+    Object.assign(item,result);return 'Verified'
+   }
+   if(i>=6&&(!body.querySelector('.nb-ref[hidden]')||i>=18))return 'No exact history'
+  }
+  if(!present)throw Error('Nostar timed out · Resume later');
+  return 'History unavailable'
+ }
+ async function scan(refresh=false){
   if(running){stop();return}
-  if(!names.length||!server.value)return;
-  const token=++seq,s=server.value;running=true;done=0;rows=[];go.textContent='Stop';draw();
+  if(!server.value)return;
+  const token=++seq,s=server.value;
+  const guard=()=>{if(token!==seq||s!==server.value||current()!==s)throw Error('Server changed')};
+  running=true;note='';go.textContent='Stop';draw();
   try{
    if(current()!==s){getTabs().find(t=>t.innerText.trim()===s)?.click();await sleep(1500)}
-   if(recent===true){
-    const input=q('.nb-nom');input.value='';q('.nb-rechercher').click();
-    for(let i=0;i<24;i++){
-     await sleep(500);
-     if(seq!==token)return;
-     const latest=[...root.querySelectorAll('.nb-corps .nb-ligne')].filter(e=>e.querySelector('.nb-voir')).map(e=>e.querySelector('.nb-l-nom-t')?.textContent.trim()).filter(Boolean).slice(0,25);
-     if(latest.length&&current()===s){
-      names=[...new Set([...latest,...names])];save('names',names);break
-     }
-     if(i===23)throw Error('Recent items unavailable')
-    }
+   guard();
+   if(refresh||!items.length||Date.now()-stamp>=24*hour){
+    const all=await catalog(guard);guard();items=all;stamp=Date.now();save();draw();await sleep(1300)
    }
-   for(const name of names){
-    if(seq!==token)return;
-    if(current()!==s)throw Error('Server unavailable');
-    state.textContent=(done+1)+' / '+names.length+' · '+name;
-    const input=q('.nb-nom');input.value=name;q('.nb-rechercher').click();
-    for(let i=0;i<24;i++){
-     await sleep(500);
-     if(seq!==token)return;
-     if(current()!==s)throw Error('Server changed');
-     const found=[...root.querySelectorAll('.nb-ligne-objet')].filter(e=>e.querySelector('.nb-l-nom-t')?.textContent.trim().toLowerCase()===name.toLowerCase());
-     if(!found.length){
-      const simple=q('.nb-corps > .nb-ref .nb-ref-courbe svg');
-      const items=[...root.querySelectorAll('.nb-corps .nb-ligne .nb-l-nom-t')];
-      if(simple&&items.length&&items.every(e=>e.textContent.trim().toLowerCase()===name.toLowerCase())){
-       const res=read(simple);if(res)rows.push({...res,name});break
-      }
-      if(i>=6&&q('.nb-corps')?.innerText&&!/searching/i.test(q('.nb-corps').innerText)&&!q('.nb-ref[hidden]'))break;
-      continue
-     }
-     if(found.length!==1)break;
-     const item=found[0];
-     if(!item.classList.contains('is-ouvert')){if(!item.dataset.llExpand){item.dataset.llExpand='1';item.querySelector('button')?.click()}continue}
-     const svg=item.nextElementSibling?.querySelector('.nb-ref-courbe svg');
-     if(!svg)continue;
-     const result=read(svg);
-     if(result)rows.push({...result,name});
-     break
-    }
-    done++;save(s,rows);draw();await sleep(1600)
+   while(true){
+    guard();
+    const item=items.find(r=>!r.status);if(!item)break;
+    state.textContent='Checking '+item.name+' · '+s;
+    const result=await historyFor(item,guard);guard();
+    item.status=result;save();draw();await sleep(2000)
    }
-   if(seq===token)stop()
-  }catch(e){if(token===seq){stop();state.textContent='Could not finish · '+e.message}}
+   stop('')
+  }catch(e){if(token===seq)stop(e.message)}
  }
- function change(){stop();done=0;rows=load(server.value,[]).filter(r=>names.includes(r.name));draw()}
- server.onchange=()=>{change();scan()};go.onclick=()=>scan();ui('#recent').onclick=()=>{stop();scan(true)};ui('#threshold').onchange=draw;
- ui('#add').onclick=()=>{const name=field.value.trim();if(!name||names.some(n=>n.toLowerCase()===name.toLowerCase()))return;stop();names.unshift(name);save('names',names);field.value='';draw();scan()};
+ function change(){stop();restore();draw();if(!items.length||items.some(r=>!r.status))scan();else if(Date.now()-stamp>=3*hour)scan(true);else{note='Saved scan · '+time(stamp);draw()}}
+ server.onchange=change;
+ go.onclick=()=>scan(items.length>0&&items.every(r=>r.status));
+ ui('#recent').onclick=()=>{stop();scan(true)};
+ ui('#threshold').onchange=draw;
+ ui('#add').onclick=()=>{
+  const idx=items.findIndex(i=>title(i.name)===title(field.value));
+  if(idx<0){state.textContent='Use an exact English name from the current catalog';return}
+  const item=items[idx];
+  if(item.status==='Ambiguous name'){state.textContent='Several items share this name';return}
+  if(item.status==='Verified'&&Date.now()-item.last.time<=3*hour){state.textContent=item.name+' · '+item.pct.toFixed(2)+'%';return}
+  items.splice(idx,1);delete item.status;delete item.last;delete item.old;delete item.pct;items.unshift(item);field.value='';save();if(!running)scan()
+ };
  field.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')ui('#add').click()};
  change();setInterval(draw,60000);
- if(!rows.some(r=>Date.now()-r.last.time<=3*hour))scan()
 },400)
 })()
