@@ -8,6 +8,10 @@
 
 Search the NosTale Bazaar in multiple languages, inspect linked items in Speaker messages and track prices and purchases on your PC. The interface is in English.
 
+## iPhone · Developer preview
+
+[Download the Xcode project](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/ios-v1.7.2/NosBazarKompakt-iPhone-1.7.2-Xcode.zip) for iOS 16 or newer. This unsigned preview requires a Mac with Xcode and Apple signing to run on a phone. It includes the Bazaar, shell and specialist filters, Speaker and the local purchase journal. Device testing is pending.
+
 ## Android 10 and newer
 
 [Download the signed APK](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/android-v1.7.2/NosBazarKompakt-Android-1.7.2.apk) · [Android source and build instructions](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/android-v1.7.2/NosBazarKompakt-Android-1.7.2-source.zip)
@@ -75,3 +79,4 @@ To build the Windows distribution, run `.\.venv\Scripts\python.exe -m PyInstalle
 - **Vibe-coded with ChatGPT** ✨
 
 *This is an unofficial fan-made project and is not affiliated with Gameforge, NosTale or Nostar.*
+
