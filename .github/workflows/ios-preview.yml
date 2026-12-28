@@ -1,0 +1,16 @@
+name: Check iPhone preview
+on: workflow_dispatch
+permissions: {}
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Verify published project and build for iOS Simulator
+        run: |
+          set -eu
+          curl -fsSL 'https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/ios-v1.7.2/NosBazarKompakt-iPhone-1.7.2-Xcode.zip' -o preview.zip
+          echo '46cf687f4fda6b300f8d65ad5eafe96ff91f3f510f451aec2ee110e6eccf5984  preview.zip' | shasum -a 256 -c -
+          unzip -q preview.zip
+          cd iPhone
+          xcodebuild -project NosBazarKompakt.xcodeproj -target NosBazarKompakt -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
