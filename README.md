@@ -1,10 +1,18 @@
 # NosBazarKompakt
 
+[![Download Android APK](https://img.shields.io/badge/Android_10%2B-Download_APK-64dec9?style=for-the-badge)](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/android-v1.7.2/NosBazarKompakt-Android-1.7.2.apk)
+
 [![Download NosBazarKompakt for Windows](https://img.shields.io/badge/Download_for_Windows-v1.7.0_%C2%B7_ZIP-8957e5?style=for-the-badge)](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/v1.7.0/NosBazarKompakt-1.7-EN.zip?download=1)
 
 **[Download the Windows app](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/v1.7.0/NosBazarKompakt-1.7-EN.zip?download=1)** · [Release notes](https://github.com/LilacLogicLab/NosBazarKompakt/releases/tag/v1.7.0) · [Python entry point](kompakt.py)
 
 Search the NosTale Bazaar in multiple languages, inspect linked items in Speaker messages and track prices and purchases on your PC. The interface is in English.
+
+## Android 10 and newer
+
+[Download the signed APK](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/android-v1.7.2/NosBazarKompakt-Android-1.7.2.apk) · [Android source and build instructions](https://github.com/LilacLogicLab/NosBazarKompakt/releases/download/android-v1.7.2/NosBazarKompakt-Android-1.7.2-source.zip)
+
+Open the APK on your phone to install or update. In **Bazaar**, tap **Shell filters** to search Nostar effects, or **SP perfection** to set ranges for specialist cards. **Speaker** filters loaded messages. **Journal** stores manual purchases on this device and shows a 90-day purchase chart and a 7% target before fees. Uninstalling or clearing app data removes local entries. The Windows archive, automatic receipt tracking and notifications are desktop features.
 
 ## Run on Windows
 
