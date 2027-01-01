@@ -79,6 +79,7 @@ const init=setInterval(()=>{
  const storage=s=>'ll24.catalog.2.'+s;
  const title=t=>t.trim().replace(/\s+/g,' ').toLowerCase();
  let items=[],seq=0,running=false,stamp=0,storageOK=true,loaded='',note='';
+ window.llMarketSnapshot=()=>[loaded===server.value?loaded:'',items.filter(r=>r.status==='Verified'&&r.old&&r.last).map(r=>[r.id,r.name,r.old.gold,r.last.gold,r.last.time])];
  function save(){
   if(!loaded||!stamp)return;
   try{localStorage.setItem(storage(loaded),JSON.stringify({stamp,items}));storageOK=true}catch{storageOK=false}

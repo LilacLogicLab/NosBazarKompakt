@@ -33,3 +33,9 @@ The ranking compares a reference price from the last 3 hours with the closest ch
 ## Speaker · Advanced Search
 
 Open Advanced Search to filter the item cards in the loaded messages. Choose weapon, armour or all shells, type an effect or select one from the suggestions and set an optional minimum rank and numeric range. Use + Effect to require multiple effects on the same item. Apply hides messages with no matching linked card. Clear restores the list. Values are inclusive and exclude bonuses in parentheses. A+ includes A and S. The Archive tab is separate.
+
+### Windows inventory comparison
+
+In 24h Movers select the character's server and start a scan. Enable Inventory comparison. Journal mode uses historical purchased quantities, including items you may have sold. For a snapshot, start NosVibeBOT with Tool API v2 on this PC, click Connect NosVibe, approve game.read, select the character and click Read inventory. Choose All bags, Equipment, Main or Etc. Worn gear is excluded. Read again after changes. Disconnect clears the inventory. The authorization token is protected by Windows for the current user.
+
+Green checks in the local table require both a 24h rise of at least 7% and at least 7% estimated return after the configured sale fee. Pending means no recent verified comparison. No cost means no matching journal entry on this server. Costs are quantity-weighted across matching purchases by name. Base item prices cannot distinguish upgrades or shells. Check variants and actual listings before selling.

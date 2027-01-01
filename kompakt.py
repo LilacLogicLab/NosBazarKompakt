@@ -138,12 +138,16 @@ class App(QWidget):
         b=QPushButton('Refresh');b.clicked.connect(lambda:self.finder.browse() if self.stack.currentIndex()==3 else self.tracker.refresh() if self.stack.currentIndex()==2 else self.stack.currentWidget().reload());h.addWidget(b)
         from watch import Watch
         self.watch=Watch(self);self.tracker.watch=self.watch;v.addWidget(self.watch)
+        from inventory import InventoryPanel
+        self.inventory=InventoryPanel(page,js.worldId(),self.watch.fee)
+        v.insertWidget(2,self.inventory)
         self.showtab(0)
     def loaded(self,p,ok):
         if self.stack.currentWidget().page()==p:
             p.runJavaScript("!!document.querySelector('"+('#nosbazar-page' if p.path.endswith('bazar') else '#os-chat-content')+"')",lambda found:self.info.setText('Nostar.fr' if found else 'Nostar unavailable · Refresh'))
     def showtab(self,j):
         for i,b in enumerate(self.buttons):b.setChecked(i==j)
+        self.inventory.setVisible(j==4)
         self.stack.setCurrentIndex(j);w=self.stack.currentWidget()
         if j==3:
             self.info.setText('Speaker + Bazaar');self.finder.browse();return
