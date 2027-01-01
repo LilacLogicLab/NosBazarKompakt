@@ -8,9 +8,9 @@
 
 Search the NosTale Bazaar in multiple languages, inspect linked items in Speaker messages and track prices and purchases on your PC. The interface is in English.
 
-## Source preview · 1.8.0-rc.3
+## Source preview · 1.8.0-rc.4
 
-On Windows, **24h Movers** now compares verified prices with your purchase journal or an optional read-only NosVibeBOT Tool API v2 inventory snapshot. Green checks require both a 7% daily increase and a 7% estimated return after fees. Select the matching server manually. Inventory and character details stay on your PC.
+On Windows, the **Inventory** tab compares verified prices with your purchase journal or an optional read-only NosVibeBOT Tool API v2 inventory snapshot. Green checks require both a 7% daily increase and a 7% estimated return after fees. Select the matching server manually. Inventory and character details stay on your PC.
 
 The download links above point to the last published builds. This branch adds **24h Movers** (mobile **24h**) and **Speaker → Advanced Search**. The first ranks recent reference price changes across the selected server's entire available Nostar catalog, showing progress and skipped items. The second filters linked shell options on loaded Speaker messages. See the [guide](GUIDE.md) for time windows and matching rules.
 

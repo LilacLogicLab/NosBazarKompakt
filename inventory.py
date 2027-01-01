@@ -1,13 +1,14 @@
+import base64
 import json
 import time
 from pathlib import Path
 
 import win32crypt
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QColor
+from PySide6.QtCore import Qt, QSize, QTimer, QUrl
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtNetwork import QNetworkProxy
 from PySide6.QtWebSockets import QWebSocket
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
+from PySide6.QtWidgets import (QWidget, QLineEdit, QVBoxLayout, QHBoxLayout, QPushButton,
     QCheckBox, QComboBox, QLabel, QTableWidget, QTableWidgetItem, QHeaderView)
 
 BAGS = {'equipment': 'Equipment', 'main': 'Main', 'etc': 'Etc'}
@@ -50,7 +51,7 @@ def compare(records, bags, selected, prices, fee, now):
                         [item.get('name') or '#' + vid, 0, by_id.get(vid)])
                     row[1] += qty
     result = []
-    for (bag, _), (name, qty, quote) in stock.items():
+    for (bag, vid), (name, qty, quote) in stock.items():
         aliases = {key(name)}
         if quote:
             aliases.add(key(quote[0]))
@@ -66,7 +67,7 @@ def compare(records, bags, selected, prices, fee, now):
                 net = last * (10000-fee) * count
                 gain = f'{(net-10000*total)/(100*total):+.2f}%'
                 hit = last*100 >= old*107 and net >= total*10700
-        result.append((hit, (name, bag, str(qty), avg, price, move, gain)))
+        result.append((hit, (name, bag, str(qty), avg, price, move, gain), vid))
     return sorted(result, key=lambda x: (not x[0], x[1][0].casefold()))
 
 
@@ -88,7 +89,23 @@ class InventoryPanel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         bar = QHBoxLayout()
         layout.addLayout(bar)
-        self.toggle = QCheckBox('Inventory comparison')
+        self.market = QPushButton('Choose server in Movers')
+        self.search = QLineEdit()
+        self.search.setPlaceholderText('Find an item…')
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.poll)
+        self.icons = {}
+        self.icon_ids = {}
+        self.icon_requests = {}
+        self.icon_queue = []
+        self.initials = {}
+        self.title = QLabel('Inventory')
+        self.title.setStyleSheet('font: bold 19pt "Segoe UI";color:#eff7ff')
+        bar.addWidget(self.title)
+        bar.addStretch()
+        bar.addWidget(self.market)
+        bar = QHBoxLayout()
+        layout.addLayout(bar)
         self.connect_button = QPushButton('Connect NosVibe')
         self.client = QComboBox()
         self.client.addItem('Purchase journal')
@@ -101,19 +118,32 @@ class InventoryPanel(QWidget):
         self.status = QLabel()
         self.status.setTextFormat(Qt.PlainText)
         self.controls = [self.connect_button, self.client, self.bag, self.refresh, self.only, self.status]
-        for w in [self.toggle] + self.controls:
+        bar.addWidget(self.search, 1)
+        for w in self.controls:
             bar.addWidget(w)
         bar.addStretch()
         self.table = QTableWidget(0, 7)
         self.table.setHorizontalHeaderLabels(['Item', 'Source', 'Qty', 'Avg. cost', 'Market', '24h', 'Net est.'])
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
-        self.table.setMaximumHeight(175)
+        self.table.setIconSize(QSize(34,34))
+        self.table.verticalHeader().setDefaultSectionSize(52)
+        self.table.setShowGrid(False)
+        self.table.setSelectionMode(QTableWidget.NoSelection)
+        self.table.setAlternatingRowColors(True)
+        self.table.setStyleSheet('''
+            QTableWidget {border:1px solid #29415b;background:#142438;alternate-background-color:#182c42}
+            QTableWidget::item {padding: 0 8px;}
+            QHeaderView::section {background:#233b55;color:#d9e8f7;padding:10px;border:none;font-weight:bold}
+        ''')
+        for i,width in enumerate([0,125,70,130,130,110,115]):
+            if i:
+                self.table.setColumnWidth(i,width)
         self.table.verticalHeader().hide()
         layout.addWidget(self.table)
         self.summary = QLabel()
         layout.addWidget(self.summary)
-        self.toggle.toggled.connect(self.expand)
+        self.summary.setTextFormat(Qt.PlainText)
         self.connect_button.clicked.connect(self.open_or_close)
         self.refresh.clicked.connect(self.read)
         self.client.currentIndexChanged.connect(self.reset)
@@ -123,14 +153,50 @@ class InventoryPanel(QWidget):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.poll)
         self.timer.start(2500)
-        self.expand(False)
+        self.reset()
 
-    def expand(self, on):
-        for w in self.controls + [self.table, self.summary]:
-            w.setVisible(on)
-        if not on:
-            self.stop('')
-        self.poll()
+    def load_icon(self):
+        if not self.icon_queue or self.icon_requests or not self.ws.isValid():
+            return
+        number = self.icon_queue.pop()
+        self.seq += 1
+        self.icon_requests[self.seq] = number
+        self.ws.sendTextMessage(json.dumps(dict(id=self.seq, method='images.get',
+            params=dict(client=self.client.currentData(), kind='icon', id=number))))
+        QTimer.singleShot(5000, self, lambda i=self.seq: self.finish_icon(i, None))
+
+    def finish_icon(self, request, encoded):
+        number = self.icon_requests.pop(request, None)
+        if number is None:
+            return
+        if isinstance(encoded, str) and len(encoded)<500000:
+            pix = QPixmap()
+            try:
+                if pix.loadFromData(base64.b64decode(encoded), 'PNG'):
+                    self.icons[number] = QIcon(pix)
+                    for i in range(self.table.rowCount()):
+                        cell = self.table.item(i,0)
+                        if cell.data(Qt.UserRole)==number:
+                            cell.setIcon(self.icons[number])
+            except ValueError:
+                pass
+        self.load_icon()
+
+    def fallback(self, name):
+        letters = ''.join(word[0] for word in name.split()[:2]).upper()
+        if letters not in self.initials:
+            pix = QPixmap(34,34)
+            pix.fill(Qt.transparent)
+            painter = QPainter(pix)
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor('#304965'))
+            painter.drawRoundedRect(0,0,34,34,8,8)
+            painter.setPen(QColor('#bfdeff'))
+            painter.drawText(pix.rect(), Qt.AlignCenter, letters)
+            painter.end()
+            self.initials[letters] = QIcon(pix)
+        return self.initials[letters]
 
     def closed(self):
         self.timeout.stop()
@@ -149,6 +215,10 @@ class InventoryPanel(QWidget):
 
     def reset(self):
         self.snapshot = None
+        self.icons.clear()
+        self.icon_ids.clear()
+        self.icon_queue.clear()
+        self.icon_requests.clear()
         self.refresh.setEnabled(bool(self.client.currentData()))
         self.bag.setEnabled(bool(self.client.currentData()))
         self.clear()
@@ -157,7 +227,8 @@ class InventoryPanel(QWidget):
     def clear(self):
         self.previous = None
         self.table.setRowCount(0)
-        self.summary.clear()
+        self.title.setText('Inventory')
+        self.summary.setText('Waiting for Movers. Choose the correct server in 24h Movers before reading inventory.')
 
     def open_or_close(self):
         if self.pending or self.ws.isValid():
@@ -171,6 +242,7 @@ class InventoryPanel(QWidget):
 
     def request(self, method, params):
         self.seq += 1
+        self.active_id = self.seq
         self.pending = method
         self.timeout.start(125000 if method == 'tool.register' else 10000)
         self.ws.sendTextMessage(json.dumps(dict(id=self.seq, method=method, params=params)))
@@ -189,7 +261,10 @@ class InventoryPanel(QWidget):
                 self.status.setText('Approve game.read in NosVibe')
                 self.request('tool.register', params)
                 return
-            if not self.pending or data.get('id') != self.seq:
+            if data.get('id') in self.icon_requests:
+                self.finish_icon(data['id'], (data.get('result') or {}).get('png'))
+                return
+            if not self.pending or data.get('id') != getattr(self,'active_id',-1):
                 return
             method, self.pending = self.pending, ''
             self.timeout.stop()
@@ -213,6 +288,10 @@ class InventoryPanel(QWidget):
                 if not isinstance(result, list):
                     raise ValueError()
                 self.snapshot = (self.read_server, result)
+                self.icon_ids = {str(item['vnum']): item['icon'] for bag in result
+                    if bag['type'] in BAGS for item in bag['items'] if item.get('icon')}
+                self.icon_queue = list(set(self.icon_ids.values()) - self.icons.keys())
+                self.load_icon()
                 self.client.setEnabled(True)
                 self.refresh.setEnabled(True)
                 self.status.setText(time.strftime('Read %H:%M:%S'))
@@ -235,11 +314,11 @@ class InventoryPanel(QWidget):
     server = ''
 
     def poll(self):
-        if self.isVisible() and self.toggle.isChecked():
+        if self.isVisible():
             self.page.runJavaScript('JSON.stringify(window.llMarketSnapshot?.()||null)', self.world, self.render)
 
     def render(self, raw):
-        if not raw or not self.isVisible() or not self.toggle.isChecked():
+        if not raw or not self.isVisible():
             self.server = ''
             self.clear()
             return
@@ -263,19 +342,33 @@ class InventoryPanel(QWidget):
             self.clear()
             self.summary.setText('Cannot match inventory data')
             return
-        hits = sum(hit for hit, _ in rows)
+        hits = sum(hit for hit, _, _ in rows)
+        self.title.setText(f'Inventory   ·   {self.server}    |    {hits} of {len(rows)} meet both targets')
         source = 'Purchased quantities' if bags is None else 'Snapshot'
         self.summary.setText(f'{self.server} · {source} · {hits}/{len(rows)} meet both thresholds · Estimates by base item, excluding upgrade differences')
         if self.only.isChecked():
             rows = [r for r in rows if r[0]]
+        query = key(self.search.text())
+        rows = [r for r in rows if query in key(r[1][0])]
+        if not rows:
+            self.summary.setText('No matches. Check your filters, journal entries and Movers scan on '+self.server+'.')
         if rows == self.previous:
             return
         self.previous = rows
         self.table.setRowCount(len(rows))
-        for i, (hit, values) in enumerate(rows):
+        for i, (hit, values, vid) in enumerate(rows):
             for j, value in enumerate(values):
                 cell = QTableWidgetItem(('✓ ' if hit and not j else '') + value)
+                if not j:
+                    icon_id = self.icon_ids.get(vid)
+                    cell.setData(Qt.UserRole,icon_id)
+                    cell.setIcon(self.icons.get(icon_id) or self.fallback(value))
+                elif j >= 2:
+                    cell.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 if hit:
                     cell.setBackground(QColor('#14543e'))
                     cell.setForeground(QColor('#edfff5'))
+                if j >= 5 and value.endswith('%'):
+                    number = float(value[:-1])
+                    cell.setForeground(QColor('#70f6c3' if number>0 else '#ff899c' if number<0 else '#a7bcd1'))
                 self.table.setItem(i, j, cell)

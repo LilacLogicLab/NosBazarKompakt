@@ -91,7 +91,7 @@ class Sale(QWidget):
 class App(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('NosBasar Compact 1.8 RC2 EN')
+        self.setWindowTitle('NosBasar Compact 1.8 RC4 EN')
         self.resize(1160,780)
         self.setStyleSheet("""QWidget{background:#101b2a;color:#cee0ef;font:11pt 'Segoe UI'}
         QPushButton{border:none;background:#1e334b;border-radius:7px;padding:8px 12px}
@@ -135,20 +135,31 @@ class App(QWidget):
         self.toggle=QPushButton('Prepare sale');self.toggle.setCheckable(True)
         self.toggle.toggled.connect(self.sale.setVisible);h.addWidget(self.toggle)
         h.addStretch();self.info=QLabel();h.addWidget(self.info)
-        b=QPushButton('Refresh');b.clicked.connect(lambda:self.finder.browse() if self.stack.currentIndex()==3 else self.tracker.refresh() if self.stack.currentIndex()==2 else self.stack.currentWidget().reload());h.addWidget(b)
+        b=QPushButton('Refresh');b.clicked.connect(lambda:self.inventory.poll() if self.stack.currentIndex()==5 else self.finder.browse() if self.stack.currentIndex()==3 else self.tracker.refresh() if self.stack.currentIndex()==2 else self.stack.currentWidget().reload());h.addWidget(b)
         from watch import Watch
         self.watch=Watch(self);self.tracker.watch=self.watch;v.addWidget(self.watch)
         from inventory import InventoryPanel
         self.inventory=InventoryPanel(page,js.worldId(),self.watch.fee)
-        v.insertWidget(2,self.inventory)
+        self.stack.addWidget(self.inventory)
+        inv=QPushButton('Inventory');inv.setCheckable(True);inv.setMinimumWidth(110)
+        self.buttons.append(inv);h.insertWidget(6,inv)
+        inv.clicked.connect(lambda _:self.showtab(5))
+        self.inventory.market.clicked.connect(lambda _:self.showtab(4))
         self.showtab(0)
     def loaded(self,p,ok):
-        if self.stack.currentWidget().page()==p:
+        if self.stack.currentIndex() in (0,1,4) and self.stack.currentWidget().page()==p:
             p.runJavaScript("!!document.querySelector('"+('#nosbazar-page' if p.path.endswith('bazar') else '#os-chat-content')+"')",lambda found:self.info.setText('Nostar.fr' if found else 'Nostar unavailable · Refresh'))
     def showtab(self,j):
         for i,b in enumerate(self.buttons):b.setChecked(i==j)
-        self.inventory.setVisible(j==4)
+
         self.stack.setCurrentIndex(j);w=self.stack.currentWidget()
+        if j==5:
+            self.info.setText('Local')
+            market=self.stack.widget(4)
+            if market.url().isEmpty():
+                market.load(QUrl('https://www.nostar.fr/en/bazar?serveur=Dragonveil'))
+            self.inventory.poll()
+            return
         if j==3:
             self.info.setText('Speaker + Bazaar');self.finder.browse();return
         if j==2:

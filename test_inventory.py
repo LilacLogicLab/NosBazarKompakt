@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QDoubleSpinBox
 from inventory import compare, InventoryPanel
 
 now = int(time.time()*1000)
-bags = [dict(type=kind, items=[dict(name='Blume', vnum=42, quantity=2)])
+bags = [dict(type=kind, items=[dict(name='Blume', vnum=42, quantity=2, icon=17)])
         for kind in ('equipment', 'main', 'etc', 'costumes')]
 records = [('Flower', 1, 97), ('Blume', 3, 101)]
 
@@ -47,6 +47,7 @@ def test_local():
             requests.append(req)
             result = {'tool.register': dict(permissions=['game.read'], token='demo'),
                       'clients.list': [dict(id='abc', status='connected')],
+                      'images.get': dict(png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='),
                       'inventory.get': bags}[req['method']]
             peer.sendTextMessage(json.dumps(dict(id=req['id'], result=result)))
         peer.textMessageReceived.connect(reply)
@@ -68,7 +69,7 @@ def test_local():
     with tempfile.TemporaryDirectory() as folder, patch.dict(sys.modules, main=SimpleNamespace(db=db,folder=folder)):
         panel = InventoryPanel(page, 1, QDoubleSpinBox())
         panel.show()
-        panel.toggle.click()
+        panel.poll()
         with patch('inventory.QUrl', lambda _: QUrl(server.serverUrl())):
             panel.connect_button.click()
             wait_for(lambda: panel.client.count()==2)
@@ -76,7 +77,14 @@ def test_local():
             panel.client.setCurrentIndex(1)
             panel.refresh.click()
             wait_for(lambda: panel.table.rowCount()==3)
-            assert requests[-1]['params']=={'client':'abc'}
+            assert requests[2]['params']=={'client':'abc'}
+            wait_for(lambda: 17 in panel.icons)
+            assert requests[-1]['params']==dict(client='abc', kind='icon', id=17)
+            assert panel.table.item(0,0).icon().cacheKey()==panel.icons[17].cacheKey()
+            panel.search.setText('missing')
+            assert panel.table.rowCount()==0
+            panel.search.setText('BLUM')
+            assert panel.table.rowCount()==3
             panel.bag.setCurrentIndex(2)
             panel.only.click()
             assert panel.table.rowCount()==1
@@ -91,7 +99,7 @@ def test_local():
             panel.connect_button.click()
             wait_for(lambda: panel.client.count()==2)
             assert requests[-2]['params']['token']=='demo'
-            panel.toggle.click()
+            panel.poll()
             panel.close()
 
 
